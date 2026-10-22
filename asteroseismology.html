@@ -172,6 +172,13 @@
   .key-ico i.dash{width:2px;height:16px;background:repeating-linear-gradient(currentColor 0 3px,transparent 3px 6px);}
 
   .k-lab{color:var(--fg);font-weight:600;}
+  .goal-box{background:var(--bg-panel2);border:1px solid var(--page-accent);border-radius:12px;padding:12px 16px 14px;margin:0 0 14px;}
+  .goal-title{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--page-accent);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px;}
+  .goal-box p{margin:0;font-size:15.5px;color:var(--mid);line-height:1.6;}
+  .goal-box b{color:var(--fg);font-weight:600;}
+  .ech-wrap{border-top:1px solid var(--line);margin:4px 0 12px;padding-top:12px;}
+  .ech-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;color:var(--fg);}
+  #echelleCanvas{height:320px;max-width:640px;margin:8px auto 0;}
   .meas-step{background:var(--bg-panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px 4px;margin-bottom:10px;}
   .ms-head{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;color:var(--fg);}
   .ms-tag{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--page-accent);color:var(--bg);font:700 12px/1 'Space Grotesk',sans-serif;}
@@ -301,6 +308,11 @@
             <p>T is the total length of the observation, not the period of a wave. Two peaks closer together than 1/T blur into one. Shorten T and watch the peaks merge and sink into the noise. This is why <span data-term="kepler">Kepler</span> watched the same stars for four years.</p>
           </div>
 
+          <div class="goal-box">
+            <div class="goal-title">What you will measure</div>
+            <p>Two <span data-term="global">global seismic parameters</span> describe the whole frequency pattern. <b>&Delta;&nu;</b> is the spacing between peaks, shown by the white spacing lines. <b>&nu;<sub>max</sub></b> is the center of the pattern, shown by the yellow line. Drag either one directly on the graph, or use the sliders in step 3 below.</p>
+          </div>
+
           <div class="canvas-wrap">
             <canvas id="spectrumCanvas" role="img" aria-label="Power spectrum of the star with labeled harmonics and measurement markers"></canvas>
             <div class="cw-tooltip" id="specTooltip" aria-hidden="true"></div>
@@ -315,13 +327,11 @@
             <div class="key-item"><div class="key-ico">
                 <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><g fill="#ffcf5f"><rect x="1" y="10" width="2" height="4"/><rect x="5" y="6" width="2" height="8"/><rect x="9" y="1" width="2" height="13"/><rect x="13" y="4" width="2" height="10"/><rect x="17" y="9" width="2" height="5"/></g></svg>
               </div>
-              <div><b class="k-lab"><span data-term="numax">&nu;<sub>max</sub></span>.</b> The frequency where the peaks are tallest. It measures the star's <span data-term="gravity">surface gravity</span>.</div></div>
-            <div class="key-item"><div class="key-ico"><i class="brk" style="color:var(--l2)"></i></div>
-              <div><b class="k-lab"><span data-term="d02">&delta;&nu;<sub>02</sub></span>, the small separation.</b> The narrow gap between a green l = 2 peak and the blue l = 0 peak beside it. It depends on the core, so it changes as the star ages.</div></div>
+              <div><b class="k-lab"><span data-term="numax">&nu;<sub>max</sub></span>.</b> The central frequency of the oscillation pattern. It is related to the star's <span data-term="gravity">surface gravity</span> and <span data-term="teff">effective temperature</span>. Peak heights vary at random, so the single tallest peak is not always at the center.</div></div>
             <div class="key-item"><div class="key-ico"><i class="grass" style="color:#5fc2ff"></i></div>
               <div><b class="k-lab">Background.</b> The low, uneven floor comes from granulation and photon noise. Noise also makes each peak a little taller or shorter at random.</div></div>
             <div class="key-item"><div class="key-ico"><i class="dash" style="color:#ffcf5f"></i></div>
-              <div><b class="k-lab">Your measurements.</b> The white spacing lines are set one &Delta;&nu; apart, using your value. The yellow line shows your &nu;<sub>max</sub>.</div></div>
+              <div><b class="k-lab">Your measurements.</b> The white spacing lines are set one &Delta;&nu; apart, using your value. The yellow line shows your &nu;<sub>max</sub>. Drag either one on the graph.</div></div>
           </div>
 
           <div class="measure-box">
@@ -330,7 +340,7 @@
 
             <div class="meas-step">
               <div class="ms-head"><span class="ms-tag">A</span>Set <span class="nu">&Delta;&nu;</span></div>
-              <p>The white spacing lines start at the solid line and repeat every &Delta;&nu;. Change &Delta;&nu; until every line lands on a peak of the same color. Click any peak to move the starting line there.</p>
+              <p>The white spacing lines start at the solid line and repeat every &Delta;&nu;. Drag any dashed line on the graph, or use the slider, until every line lands on a peak of the same color. Click any peak to move the starting line there.</p>
               <div class="meas-row">
                 <label for="dnuSlider">&Delta;&nu;</label>
                 <button class="ctrl-btn small" id="dnuMinus" aria-label="Decrease spacing by 0.2 percent">&minus;</button>
@@ -339,11 +349,17 @@
                 <span class="val" id="dnuVal"></span>
                 <span class="chk" id="chkDnu"></span>
               </div>
+              <div class="ech-wrap">
+                <div class="ech-title">Check it with an <span data-term="echelle">&eacute;chelle diagram</span></div>
+                <p>The spectrum is cut into strips one &Delta;&nu; wide, using your value, and the strips are stacked with the lowest frequencies at the bottom. When &Delta;&nu; is right, the peaks of each color line up in straight vertical columns. If &Delta;&nu; is too large the columns lean left, and if it is too small they lean right.</p>
+                <canvas id="echelleCanvas" role="img" aria-label="Echelle diagram built from your spacing value"></canvas>
+                <div class="axis-title-x">Position within each strip (&mu;Hz)</div>
+              </div>
             </div>
 
             <div class="meas-step">
               <div class="ms-head"><span class="ms-tag" style="background:var(--warn)">B</span>Set <span class="nu">&nu;<sub>max</sub></span></div>
-              <p>Drag the yellow line, or use this slider, to the center of the tallest peaks.</p>
+              <p>Drag the yellow line on the graph, or use the slider, to the center of the oscillation pattern. Judge the whole group of peaks rather than the single tallest one, because individual peak heights vary at random.</p>
               <div class="meas-row numax">
                 <label for="numaxSlider">&nu;<sub>max</sub></label>
                 <input type="range" id="numaxSlider" min="0" max="2000" step="1">
@@ -464,8 +480,9 @@
     degree:'The number of nodal lines on the star’s surface. It describes the surface pattern of a harmonic.',
     order:'The number of nodes between the star’s center and its surface. Higher n means a higher harmonic.',
     dnu:'The large separation. The frequency spacing between neighboring harmonics with the same surface pattern.',
-    numax:'The frequency at which the star’s harmonics are strongest.',
-    d02:'The small separation. The frequency gap between an l = 2 harmonic and the neighboring l = 0 harmonic.',
+    numax:'The central frequency of a star’s oscillation pattern. It is related to the star’s surface gravity and effective temperature.',
+    global:'Numbers that describe the overall pattern of a star’s oscillations rather than any single peak. Δν and νmax are the two most widely used.',
+    echelle:'A diagnostic plot made by cutting a power spectrum into strips one Δν wide and stacking them. Échelle is French for ladder.',
     density:'The star’s total mass divided by its total volume.',
     gravity:'The strength of gravity at the star’s surface. It depends on mass divided by radius squared.',
     scaling:'Equations calibrated on the Sun that link Δν and νmax to a star’s density and surface gravity.',
@@ -475,7 +492,7 @@
     turning:'The depth where an inward-traveling wave has bent fully sideways and begins heading back out.',
     helioseismology:'The study of the Sun’s interior using its vibrations.',
     redgiant:'An expanded, evolved star with a much larger radius than it had earlier in its life.',
-    teff:'The temperature of a star’s surface. It is measured from the star’s color or spectrum, not from its vibrations.'
+    teff:'The temperature of a star’s visible surface, also called its effective temperature. It is measured from the star’s color or spectrum, not from its vibrations.'
   };
   var termCount = 0, activeReposition = null;
   function enhanceTerms(root){
@@ -698,7 +715,7 @@
     $('resVal').textContent = (res>=1 ? res.toFixed(1) : res>=0.01 ? res.toFixed(2) : res.toExponential(1))+' μHz';
     var chk=$('resChk');
     if(res > D.dnu/3){ chk.className='chk no'; chk.textContent='harmonics blur together'; }
-    else if(res > D.d02/2){ chk.className='chk no'; chk.textContent='l = 2 and l = 0 pairs blurred'; }
+    else if(res > D.d02/2){ chk.className='chk no'; chk.textContent='closest peaks blur together'; }
     else { chk.className='chk ok'; chk.textContent='✓ all harmonics resolved'; }
   }
 
@@ -806,14 +823,10 @@
     }
 
     if(state.structure && !hidden()){
-      var r0=defaultAnchor(), r1=null, l2=null;
+      var r0=defaultAnchor(), r1=null;
       if(r0){
-        MODES.forEach(function(m){
-          if(m.l===0 && m.n===r0.n+1) r1=m;
-          if(m.l===2 && m.n===r0.n-1) l2=m;
-        });
+        MODES.forEach(function(m){ if(m.l===0 && m.n===r0.n+1) r1=m; });
         if(r1) bracket(ctx, xOf(r0.freq), xOf(r1.freq), 2, 'Δν', '#f1f4fb', 0.9);
-        if(l2) bracket(ctx, xOf(l2.freq), xOf(r0.freq), 2, 'δν₀₂', '#5fd98a', 0.9, 'left');
         ctx.strokeStyle='rgba(241,244,251,0.35)'; ctx.setLineDash([2,3]); ctx.lineWidth=1;
         ctx.beginPath(); ctx.moveTo(xOf(r0.freq),padT-6); ctx.lineTo(xOf(r0.freq),base); ctx.stroke();
         if(r1){ ctx.beginPath(); ctx.moveTo(xOf(r1.freq),padT-6); ctx.lineTo(xOf(r1.freq),base); ctx.stroke(); }
@@ -862,6 +875,7 @@
       ctx.beginPath(); ctx.arc(xs, base+4, 4.5, 0, 2*Math.PI);
       ctx.fillStyle=L_COLORS[state.sel.l]; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
     }
+    drawEchelle();
   }
   function bracket(ctx, x0, x1, y, label, color, alpha, align){
     ctx.globalAlpha=alpha||1;
@@ -886,48 +900,122 @@
     });
     return best;
   }
-  var dragNumax=false;
+  var dragNumax=false, dragDnu=0, pend=null;
   function nearNumax(x){ var L=SPEC.layout; return L && Math.abs(x-L.xOf(state.measNumax))<12; }
+  function nearSpacing(x){
+    var L=SPEC.layout; if(!L) return 0;
+    var k=Math.round((L.fOfX(x)-state.anchor)/state.measDnu);
+    if(k===0) return 0;
+    return Math.abs(L.xOf(state.anchor+k*state.measDnu)-x)<8 ? k : 0;
+  }
+  function clickAt(x){
+    var L=SPEC.layout, m=nearestMode(x, 12);
+    state.anchor = m ? m.freq : clamp(L.fOfX(x), SPEC.lo, SPEC.hi);
+    if(m) selectMode(m); else drawSpectrum();
+  }
   specCanvas.addEventListener('pointerdown', function(e){
     var L=SPEC.layout; if(!L) return;
     var x=e.clientX-specCanvas.getBoundingClientRect().left;
-    if(nearNumax(x)){
-      dragNumax=true; specCanvas.classList.add('dragging');
-      try{ specCanvas.setPointerCapture(e.pointerId); }catch(err){}
-      return;
-    }
-    var m=nearestMode(x, 12);
-    state.anchor = m ? m.freq : clamp(L.fOfX(x), SPEC.lo, SPEC.hi);
-    if(m) selectMode(m); else drawSpectrum();
+    try{ specCanvas.setPointerCapture(e.pointerId); }catch(err){}
+    if(nearNumax(x)){ dragNumax=true; specCanvas.classList.add('dragging'); return; }
+    pend={ x:x, k:nearSpacing(x) };
   });
   specCanvas.addEventListener('pointermove', function(e){
     var L=SPEC.layout; if(!L) return;
     var rect=specCanvas.getBoundingClientRect(), x=e.clientX-rect.left, y=e.clientY-rect.top;
+    if(pend && pend.k && Math.abs(x-pend.x)>3){ dragDnu=pend.k; pend=null; specCanvas.classList.add('dragging'); }
     if(dragNumax){
       state.measNumax = clamp(L.fOfX(x), Math.max(NUMAX_LO,SPEC.lo), Math.min(NUMAX_HI,SPEC.hi));
       syncMeasSliders(); onMeasChanged();
       specTooltip.style.display='none';
       return;
     }
-    specCanvas.style.cursor = nearNumax(x) ? 'ew-resize' : 'crosshair';
+    if(dragDnu){
+      var v=(L.fOfX(x)-state.anchor)/dragDnu;
+      if(v>0){ state.measDnu=clamp(v,DNU_LO,DNU_HI); syncMeasSliders(); onMeasChanged(); }
+      specTooltip.style.display='none';
+      return;
+    }
+    var sk=nearSpacing(x);
+    specCanvas.style.cursor = (nearNumax(x)||sk) ? 'ew-resize' : 'crosshair';
     if(x<L.padL || x>L.padL+L.pw){ specTooltip.style.display='none'; return; }
     var text, m=nearestMode(x, 7), prevHover=state.hoverL;
     if(nearNumax(x)){ text='Drag to set your νmax'; state.hoverL=null; }
     else if(m){
       text='n = '+m.n+', l = '+m.l+' • '+fmtF(m.freq)+' μHz • one cycle every '+fmtPeriod(1/(m.freq*1e-6));
+      if(sk) text+=' • drag the line to change Δν';
       state.hoverL=m.l;
-    } else { text=fmtF(L.fOfX(x))+' μHz • background'; state.hoverL=null; }
+    } else if(sk){ text='Drag to change Δν'; state.hoverL=null; }
+    else { text=fmtF(L.fOfX(x))+' μHz • background'; state.hoverL=null; }
     specTooltip.textContent=text; specTooltip.style.display='block';
     var tw=specTooltip.offsetWidth;
     specTooltip.style.left=clamp(x, tw/2+4, rect.width-tw/2-4)+'px';
     specTooltip.style.top=Math.max(70,y)+'px';
     if(prevHover!==state.hoverL) drawSpectrum();
   });
-  function endNumaxDrag(e){
-    if(dragNumax){ dragNumax=false; specCanvas.classList.remove('dragging'); try{ specCanvas.releasePointerCapture(e.pointerId); }catch(err){} }
+  function endPointer(e){
+    var wasPend=pend; pend=null;
+    if(dragNumax || dragDnu){ dragNumax=false; dragDnu=0; specCanvas.classList.remove('dragging'); }
+    else if(wasPend && e.type==='pointerup') clickAt(wasPend.x);
+    try{ specCanvas.releasePointerCapture(e.pointerId); }catch(err){}
   }
-  specCanvas.addEventListener('pointerup', endNumaxDrag);
-  specCanvas.addEventListener('pointercancel', endNumaxDrag);
+  specCanvas.addEventListener('pointerup', endPointer);
+  specCanvas.addEventListener('pointercancel', endPointer);
+
+  // ---------- echelle diagram ----------
+  var echCanvas=document.getElementById('echelleCanvas'), echCtx=echCanvas.getContext('2d');
+  function drawEchelle(){
+    var dims=resizeCanvas(echCanvas,echCtx), W=dims.w, H=dims.h, ctx=echCtx;
+    ctx.clearRect(0,0,W,H);
+    var padL=66, padR=12, padT=12, padB=26, pw=W-padL-padR, ph=H-padT-padB, base=padT+ph;
+    var dn=state.measDnu, lo=SPEC.lo, hi=SPEC.hi;
+    // strips start a little below the starting line, so the ridges do not wrap at the edges
+    var am=((state.anchor%dn)+dn)%dn, off=am-0.35*dn;
+    var kmin=Math.floor((lo-off)/dn), kmax=Math.floor((hi-off)/dn), nrows=kmax-kmin+1;
+    ctx.font='12.5px "JetBrains Mono", monospace';
+    if(nrows>60){
+      ctx.fillStyle='#a8b6d6'; ctx.textAlign='center';
+      ctx.fillText('Your Δν is too small to build the diagram. Increase it.', W/2, H/2);
+      return;
+    }
+    var yLo=off+kmin*dn, yHi=off+(kmax+1)*dn;
+    function X(xv){ return padL+xv/dn*pw; }
+    function Y(f){ return base-(f-yLo)/(yHi-yLo)*ph; }
+    function rowTB(k){ return [Y(off+(k+1)*dn), Y(off+k*dn)]; }
+    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1; ctx.fillStyle='#93a1c4'; ctx.textAlign='right';
+    niceTicks(yLo,yHi,5).forEach(function(v){
+      var y=Y(v); if(y<padT-1||y>base+1) return;
+      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.stroke();
+      ctx.fillText(fmtTick(v), padL-6, y+4);
+    });
+    ctx.textAlign='center';
+    niceTicks(0,dn,W<500?4:6).forEach(function(v){
+      var x=X(v); if(x>padL+pw+1) return;
+      ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,base); ctx.stroke();
+      ctx.fillText(fmtTick(v), x, base+18);
+    });
+    ctx.save(); ctx.translate(14, padT+ph/2); ctx.rotate(-Math.PI/2); ctx.fillStyle='#a8b6d6';
+    ctx.fillText('Frequency (μHz)', 0, 0); ctx.restore();
+
+    var psd=state.noise?SPEC.noisy:SPEC.model, bw=(hi-lo)/SPEC.N, wpx=Math.max(1.2, bw/dn*pw+0.6), ref=0.4*SPEC.hmax;
+    for(var i=0;i<SPEC.N;i++){
+      var f=SPEC.freqs[i], k=Math.floor((f-off)/dn), xv=f-off-k*dn;
+      var q=clamp(psd[i]/ref,0,1); if(q<0.12) continue; var a=Math.pow(q,0.8);
+      var r=rowTB(k);
+      ctx.fillStyle='rgba(241,244,251,'+a.toFixed(3)+')';
+      ctx.fillRect(X(xv), r[0]+0.5, wpx, Math.max(1, r[1]-r[0]-1));
+    }
+    ctx.strokeStyle='rgba(241,244,251,0.35)'; ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(X(0.35*dn),padT); ctx.lineTo(X(0.35*dn),base); ctx.stroke(); ctx.setLineDash([]);
+    if(state.labels){
+      MODES.forEach(function(m){
+        if(m.H0<0.08*SPEC.hmax || m.freq<=lo || m.freq>=hi) return;
+        var k=Math.floor((m.freq-off)/dn), xv=m.freq-off-k*dn, r=rowTB(k);
+        ctx.beginPath(); ctx.arc(X(xv), (r[0]+r[1])/2, clamp((r[1]-r[0])*0.28, 2.2, 4.5), 0, 2*Math.PI);
+        ctx.fillStyle=L_COLORS[m.l]; ctx.fill();
+      });
+    }
+  }
   specCanvas.addEventListener('mouseleave', function(){ specTooltip.style.display='none'; if(state.hoverL!==null){ state.hoverL=null; drawSpectrum(); } });
 
   function selectMode(m){
@@ -963,8 +1051,8 @@
     if(Math.abs(e1)<1) msg.push('✓ Every spacing line falls on a peak of the same color, so your Δν matches.');
     else if(e1>0) msg.push('Your Δν is too large. The spacing lines land further to the right of the peaks the farther they are from the starting line.');
     else msg.push('Your Δν is too small. The spacing lines land further to the left of the peaks the farther they are from the starting line.');
-    if(Math.abs(e2)<5) msg.push('✓ Your νmax sits at the center of the tallest peaks.');
-    else msg.push(e2>0 ? 'Your νmax is above the center of the tallest peaks.' : 'Your νmax is below the center of the tallest peaks.');
+    if(Math.abs(e2)<5) msg.push('✓ Your νmax sits at the center of the oscillation pattern.');
+    else msg.push(e2>0 ? 'Your νmax is above the center of the oscillation pattern.' : 'Your νmax is below the center of the oscillation pattern.');
     el.className='fold-status'+(Math.abs(e1)<1 && Math.abs(e2)<5 ? ' ok' : '');
     el.textContent=msg.join(' ');
   }
