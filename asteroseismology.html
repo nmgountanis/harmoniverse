@@ -179,6 +179,10 @@
   .ech-wrap{border-top:1px solid var(--line);margin:4px 0 12px;padding-top:12px;}
   .ech-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;color:var(--fg);}
   #echelleCanvas{height:320px;max-width:640px;margin:8px auto 0;}
+  .ech-list{margin:8px 0 10px;padding-left:20px;font-size:15px;color:var(--mid);line-height:1.55;}
+  .ech-list li{margin-bottom:6px;}
+  .ech-list b{color:var(--fg);font-weight:600;}
+  .ech-btn-row{display:flex;justify-content:center;margin-top:8px;}
   .meas-step{background:var(--bg-panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px 4px;margin-bottom:10px;}
   .ms-head{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;color:var(--fg);}
   .ms-tag{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--page-accent);color:var(--bg);font:700 12px/1 'Space Grotesk',sans-serif;}
@@ -351,9 +355,15 @@
               </div>
               <div class="ech-wrap">
                 <div class="ech-title">Check it with an <span data-term="echelle">&eacute;chelle diagram</span></div>
-                <p>The spectrum is cut into strips one &Delta;&nu; wide, using your value, and the strips are stacked with the lowest frequencies at the bottom. When &Delta;&nu; is right, the peaks of each color line up in straight vertical columns. If &Delta;&nu; is too large the columns lean left, and if it is too small they lean right.</p>
+                <p>An &eacute;chelle diagram works like a calendar. A calendar cuts time into strips one week long and stacks them, so every Monday lands in the same column. Here the spectrum is cut into strips one &Delta;&nu; wide, using your value, and stacked with the lowest frequencies at the bottom.</p>
+                <ul class="ech-list">
+                  <li><b>Across.</b> How far a peak sits past the start of its strip, like the day of the week.</li>
+                  <li><b>Why the columns form.</b> Peaks of the same color repeat every &Delta;&nu;. If your strips are exactly that wide, each peak lands the same distance into its strip as the one below it, so they stack into a straight vertical column.</li>
+                  <li><b>Why they lean.</b> If your &Delta;&nu; is too large, each strip is a little too long, so each peak lands a little earlier in its strip than the one below and the column leans left. If it is too small, the column leans right.</li>
+                </ul>
                 <canvas id="echelleCanvas" role="img" aria-label="Echelle diagram built from your spacing value"></canvas>
-                <div class="axis-title-x">Position within each strip (&mu;Hz)</div>
+                <div class="axis-title-x">Distance from the start of each strip (&mu;Hz)</div>
+                <div class="ech-btn-row"><button class="ctrl-btn small" id="echBuildBtn">&#9658; Show how it is built</button></div>
               </div>
             </div>
 
@@ -964,58 +974,102 @@
 
   // ---------- echelle diagram ----------
   var echCanvas=document.getElementById('echelleCanvas'), echCtx=echCanvas.getContext('2d');
+  var ECH={ start:null, HOLD:1.4, MOVE:2.8 };
   function drawEchelle(){
     var dims=resizeCanvas(echCanvas,echCtx), W=dims.w, H=dims.h, ctx=echCtx;
     ctx.clearRect(0,0,W,H);
     var padL=66, padR=12, padT=12, padB=26, pw=W-padL-padR, ph=H-padT-padB, base=padT+ph;
     var dn=state.measDnu, lo=SPEC.lo, hi=SPEC.hi;
-    // strips start a little below the starting line, so the ridges do not wrap at the edges
+    // strips start a little below the starting line, so the columns do not wrap at the edges
     var am=((state.anchor%dn)+dn)%dn, off=am-0.35*dn;
     var kmin=Math.floor((lo-off)/dn), kmax=Math.floor((hi-off)/dn), nrows=kmax-kmin+1;
     ctx.font='12.5px "JetBrains Mono", monospace';
     if(nrows>60){
+      ECH.start=null;
       ctx.fillStyle='#a8b6d6'; ctx.textAlign='center';
       ctx.fillText('Your Δν is too small to build the diagram. Increase it.', W/2, H/2);
       return;
     }
-    var yLo=off+kmin*dn, yHi=off+(kmax+1)*dn;
-    function X(xv){ return padL+xv/dn*pw; }
-    function Y(f){ return base-(f-yLo)/(yHi-yLo)*ph; }
-    function rowTB(k){ return [Y(off+(k+1)*dn), Y(off+k*dn)]; }
-    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1; ctx.fillStyle='#93a1c4'; ctx.textAlign='right';
-    niceTicks(yLo,yHi,5).forEach(function(v){
-      var y=Y(v); if(y<padT-1||y>base+1) return;
-      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.stroke();
-      ctx.fillText(fmtTick(v), padL-6, y+4);
-    });
-    ctx.textAlign='center';
-    niceTicks(0,dn,W<500?4:6).forEach(function(v){
-      var x=X(v); if(x>padL+pw+1) return;
-      ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,base); ctx.stroke();
-      ctx.fillText(fmtTick(v), x, base+18);
-    });
-    ctx.save(); ctx.translate(14, padT+ph/2); ctx.rotate(-Math.PI/2); ctx.fillStyle='#a8b6d6';
-    ctx.fillText('Frequency (μHz)', 0, 0); ctx.restore();
-
-    var psd=state.noise?SPEC.noisy:SPEC.model, bw=(hi-lo)/SPEC.N, wpx=Math.max(1.2, bw/dn*pw+0.6), ref=0.4*SPEC.hmax;
-    for(var i=0;i<SPEC.N;i++){
-      var f=SPEC.freqs[i], k=Math.floor((f-off)/dn), xv=f-off-k*dn;
-      var q=clamp(psd[i]/ref,0,1); if(q<0.12) continue; var a=Math.pow(q,0.8);
-      var r=rowTB(k);
-      ctx.fillStyle='rgba(241,244,251,'+a.toFixed(3)+')';
-      ctx.fillRect(X(xv), r[0]+0.5, wpx, Math.max(1, r[1]-r[0]-1));
+    // animation state
+    var anim=ECH.start!==null, p=1, holding=false;
+    if(anim){
+      var tt=(performance.now()-ECH.start)/1000;
+      if(tt<ECH.HOLD){ p=0; holding=true; }
+      else if(tt<ECH.HOLD+ECH.MOVE){ p=(tt-ECH.HOLD)/ECH.MOVE; }
+      else { ECH.start=null; anim=false; p=1; }
     }
-    ctx.strokeStyle='rgba(241,244,251,0.35)'; ctx.setLineDash([3,4]);
-    ctx.beginPath(); ctx.moveTo(X(0.35*dn),padT); ctx.lineTo(X(0.35*dn),base); ctx.stroke(); ctx.setLineDash([]);
+    var yLo=off+kmin*dn, yHi=off+(kmax+1)*dn, rowH=ph/nrows;
+    function finalRect(j){ return [padL, base-(j+1)*rowH, pw, rowH]; }
+    var ribW=pw/nrows, ribH=Math.max(rowH,24), ribY=padT+30;
+    function startRect(j){ return [padL+j*ribW, ribY, ribW, ribH]; }
+    function ease(x){ return x<0.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+    function rectAt(j){
+      if(!anim) return finalRect(j);
+      var sj=ease(clamp((p - j*0.55/Math.max(1,nrows-1))/0.45, 0, 1));
+      var A=startRect(j), B=finalRect(j);
+      return [A[0]+(B[0]-A[0])*sj, A[1]+(B[1]-A[1])*sj, A[2]+(B[2]-A[2])*sj, A[3]+(B[3]-A[3])*sj];
+    }
+
+    if(!anim){
+      ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1; ctx.fillStyle='#93a1c4'; ctx.textAlign='right';
+      niceTicks(yLo,yHi,5).forEach(function(v){
+        var y=base-(v-yLo)/(yHi-yLo)*ph; if(y<padT-1||y>base+1) return;
+        ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.stroke();
+        ctx.fillText(fmtTick(v), padL-6, y+4);
+      });
+      ctx.textAlign='center';
+      niceTicks(0,dn,W<500?4:6).forEach(function(v){
+        var x=padL+v/dn*pw; if(x>padL+pw+1) return;
+        ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,base); ctx.stroke();
+        ctx.fillText(fmtTick(v), x, base+18);
+      });
+      ctx.save(); ctx.translate(14, padT+ph/2); ctx.rotate(-Math.PI/2); ctx.fillStyle='#a8b6d6';
+      ctx.fillText('Frequency (μHz)', 0, 0); ctx.restore();
+    }
+
+    // bucket the spectrum and the modes by strip
+    var psd=state.noise?SPEC.noisy:SPEC.model, bw=(hi-lo)/SPEC.N, ref=0.4*SPEC.hmax;
+    var bins=[], dots=[];
+    for(var j=0;j<nrows;j++){ bins.push([]); dots.push([]); }
+    for(var i=0;i<SPEC.N;i++){
+      var f=SPEC.freqs[i], k=Math.floor((f-off)/dn), jj=k-kmin;
+      if(jj<0||jj>=nrows) continue;
+      var q=clamp(psd[i]/ref,0,1); if(q<0.12) continue;
+      bins[jj].push((f-off-k*dn)/dn, Math.pow(q,0.8));
+    }
     if(state.labels){
       MODES.forEach(function(m){
         if(m.H0<0.08*SPEC.hmax || m.freq<=lo || m.freq>=hi) return;
-        var k=Math.floor((m.freq-off)/dn), xv=m.freq-off-k*dn, r=rowTB(k);
-        ctx.beginPath(); ctx.arc(X(xv), (r[0]+r[1])/2, clamp((r[1]-r[0])*0.28, 2.2, 4.5), 0, 2*Math.PI);
-        ctx.fillStyle=L_COLORS[m.l]; ctx.fill();
+        var k=Math.floor((m.freq-off)/dn), jj=k-kmin;
+        if(jj>=0 && jj<nrows) dots[jj].push((m.freq-off-k*dn)/dn, m.l);
       });
     }
+    for(j=0;j<nrows;j++){
+      var r=rectAt(j), wpx=Math.max(1, bw/dn*r[2]+0.5), B=bins[j];
+      if(anim){ ctx.fillStyle='rgba(6,11,22,0.55)'; ctx.fillRect(r[0],r[1],r[2],r[3]); }
+      for(var b2=0;b2<B.length;b2+=2){
+        ctx.fillStyle='rgba(241,244,251,'+B[b2+1].toFixed(3)+')';
+        ctx.fillRect(r[0]+B[b2]*r[2], r[1]+0.5, wpx, Math.max(1,r[3]-1));
+      }
+      var Dt=dots[j];
+      for(var d2=0;d2<Dt.length;d2+=2){
+        ctx.beginPath(); ctx.arc(r[0]+Dt[d2]*r[2], r[1]+r[3]/2, clamp(r[3]*0.28,2.2,4.5), 0, 2*Math.PI);
+        ctx.fillStyle=L_COLORS[Dt[d2+1]]; ctx.fill();
+      }
+      if(anim){ ctx.strokeStyle='rgba(95,194,255,0.7)'; ctx.lineWidth=1; ctx.strokeRect(r[0]+0.5,r[1]+0.5,r[2]-1,r[3]-1); }
+    }
+
+    if(anim && p<0.75){
+      ctx.font='600 13px "Space Grotesk", sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#5fc2ff';
+      ctx.fillText(holding ? 'Step 1. The spectrum, cut into strips one Δν wide (low frequency on the left)'
+                           : 'Step 2. Each strip moves into its own row, lowest frequency at the bottom', padL, padT+12);
+    } else if(!anim){
+      ctx.strokeStyle='rgba(241,244,251,0.35)'; ctx.setLineDash([3,4]);
+      ctx.beginPath(); ctx.moveTo(padL+0.35*pw,padT); ctx.lineTo(padL+0.35*pw,base); ctx.stroke(); ctx.setLineDash([]);
+    }
   }
+  document.getElementById('echBuildBtn').addEventListener('click', function(){ ECH.start=performance.now(); });
+
   specCanvas.addEventListener('mouseleave', function(){ specTooltip.style.display='none'; if(state.hoverL!==null){ state.hoverL=null; drawSpectrum(); } });
 
   function selectMode(m){
@@ -1660,6 +1714,7 @@
     lastT=now; clock+=dt;
     try{
       lcAdvance(dt); drawLC();
+      if(ECH.start!==null) drawEchelle();
       drawSphere(clock);
       drawRayFrame(clock);
       if(state.playing) audioTick(dt);
