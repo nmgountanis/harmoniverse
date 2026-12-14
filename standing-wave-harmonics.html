@@ -110,7 +110,6 @@
   canvas{display:block;width:100%;border-radius:10px;background:var(--bg-panel2);}
   #instrumentCanvas{height:300px;cursor:grab;}
   #instrumentCanvas.dragging{cursor:grabbing;}
-  #waveCanvas{height:150px;}
   #spectrumCanvas{height:300px;}
 
   .top-controls-panel{max-width:900px;margin:0 auto 20px;padding:16px 22px 18px;}
@@ -245,12 +244,6 @@
           <div class="axis-title-x">Frequency (Hz)</div>
         </div>
 
-        <div class="panel">
-          <h2>Waveform</h2>
-          <p class="panel-hint">Each faint colored line is one active harmonic over time. The bright line is their sum, the wave you actually hear.</p>
-          <canvas id="waveCanvas" width="900" height="150" role="img" aria-label="Animated combined waveform, with individual harmonics shown faintly"></canvas>
-        </div>
-
       </div>
 
       <div class="col-side">
@@ -267,6 +260,7 @@
               <div class="cents-labels"><span>&minus;50&cent;</span><span>in tune</span><span>+50&cent;</span></div>
             </div>
             <div class="cents-value" id="centsValue">&mdash;</div>
+            <p class="panel-hint" id="pitchNote" aria-live="polite" style="margin-top:12px;min-height:5.2em;"></p>
           </div>
           <h2 style="margin-top:20px;">Staff</h2>
           <p class="panel-hint">Click within the guide lines to set that note as the fundamental.</p>
@@ -288,6 +282,11 @@
   var NUM_HARMONICS = 8;
   var DEFAULT_TEMP = 20;
   var WATER_SPEED = 1480;
+  // Animation rate of the standing waves (radians per second per harmonic number).
+  // Lower = slower. The original value was 4.5.
+  var WAVE_ANIM_RATE = 2.8;
+  // A harmonic counts as 'present' for pitch purposes above this relative amplitude.
+  var ACTIVE_AMP = 0.02;
 
   var HARMONIC_COLORS = ['#ffcf5f','#5fc2ff','#5fd98a','#ff8c66','#b98aff','#ff6fa8','#8f5fe8','#e8e05f'];
 
@@ -341,7 +340,7 @@
     position: {}, amplitudes: {},
     medium: 'air', temperature: DEFAULT_TEMP,
     stringTension: 74.7, stringDensity: 0.00115,
-    isPlaying: false, phase: 0, visualTime: 0,
+    isPlaying: false, visualTime: 0,
     editingHarmonic: null, isDraggingPos: false
   };
   INSTRUMENT_ORDER.forEach(function(key){
@@ -408,6 +407,25 @@
     return sum > 0.001 ? sum : 1.0;
   }
 
+  function gcd(a,b){ while(b){ var t=a%b; a=b; b=t; } return a; }
+  // The tuner and staff show the lowest frequency that is physically present:
+  // f1 times the number of the lowest active harmonic. If H1 is suppressed, the
+  // displayed note moves up, even though the ear may still report the old pitch
+  // (the missing-fundamental effect), which the note under the tuner points out.
+  function perceivedPitch(instr, f1){
+    var lowest = 0, count = 0, higher = [];
+    for(var i=0;i<NUM_HARMONICS;i++){
+      if(getEffectiveAmplitude(instr,i) > ACTIVE_AMP){
+        count++;
+        if(!lowest) lowest = i+1; else higher.push(i+1);
+      }
+    }
+    if(!lowest) return { freq:f1, lowest:1, count:0, any:false, evenlySpaced:false };
+    // Do the harmonics above the lowest one still sit one fundamental apart (gcd 1 with f1)?
+    var g = lowest; higher.forEach(function(n){ g = gcd(g,n); });
+    return { freq:f1*lowest, lowest:lowest, count:count, any:true, evenlySpaced:(g===1 && lowest>1 && count>1) };
+  }
+
   function applyDefaultProfile(instr){
     var pattern = DEFAULT_PROFILE[instr.key];
     var amps = new Array(NUM_HARMONICS).fill(0);
@@ -462,16 +480,15 @@
   var densitySlider = document.getElementById('densitySlider');
   var densityVal = document.getElementById('densityVal');
   var stringSpeedReadout = document.getElementById('stringSpeedReadout');
-  var waveCanvas = document.getElementById('waveCanvas');
   var spectrumCanvas = document.getElementById('spectrumCanvas');
   var noteNameEl = document.getElementById('noteName');
   var freqReadoutEl = document.getElementById('freqReadout');
   var centsNeedle = document.getElementById('centsNeedle');
   var centsValueEl = document.getElementById('centsValue');
+  var pitchNoteEl = document.getElementById('pitchNote');
   var staffSvg = document.getElementById('staffSvg');
 
   var iCtx = instrumentCanvas.getContext('2d');
-  var wCtx = waveCanvas.getContext('2d');
   var sCtx = spectrumCanvas.getContext('2d');
 
   function resizeCanvas(canvas, ctx){
@@ -521,7 +538,7 @@
     gainNodes.forEach(function(g){ try{g.disconnect();}catch(e){} });
     if(masterGain){ try{masterGain.disconnect();}catch(e){} masterGain=null; }
     oscillators=[]; gainNodes=[];
-    state.phase=0; state.isPlaying=false;
+    state.isPlaying=false;
     playLabel.innerHTML='&#9658; Play';
     playBtn.classList.remove('playing');
   }
@@ -584,7 +601,7 @@
         for(var s=0;s<=100;s++){
           var frac = s/100;
           var x = vibStart + frac*vibLen;
-          var y = midY - eff*Math.sin(n*Math.PI*frac)*Math.cos(n*t*4.5)*amp/norm;
+          var y = midY - eff*Math.sin(n*Math.PI*frac)*Math.cos(n*t*WAVE_ANIM_RATE)*amp/norm;
           if(s===0) iCtx.moveTo(x,y); else iCtx.lineTo(x,y);
         }
         iCtx.strokeStyle = HARMONIC_COLORS[i]; iCtx.lineWidth = (state.editingHarmonic===i)?2.5:1.4;
@@ -602,7 +619,7 @@
           var eff2 = getEffectiveAmplitude(instr,i2);
           if(eff2===0) continue;
           var n2=i2+1;
-          sum += eff2*Math.sin(n2*Math.PI*frac2)*Math.cos(n2*t*4.5)/norm;
+          sum += eff2*Math.sin(n2*Math.PI*frac2)*Math.cos(n2*t*WAVE_ANIM_RATE)/norm;
         }
         var y2 = midY - sum*amp;
         if(s2===0) iCtx.moveTo(x2,y2); else iCtx.lineTo(x2,y2);
@@ -666,7 +683,7 @@
           var wfrac = ws/100;
           var wx = padX + wfrac*bodyW*lengthFrac;
           var wLocalHalf = localHalfHeight(wfrac*lengthFrac);
-          var wy = midY - weff*spatialFactor(wn,wfrac)*Math.cos(wn*t*4.5)*wLocalHalf*CONTAIN/norm;
+          var wy = midY - weff*spatialFactor(wn,wfrac)*Math.cos(wn*t*WAVE_ANIM_RATE)*wLocalHalf*CONTAIN/norm;
           if(ws===0) iCtx.moveTo(wx,wy); else iCtx.lineTo(wx,wy);
         }
         iCtx.strokeStyle = HARMONIC_COLORS[wi]; iCtx.lineWidth = (state.editingHarmonic===wi)?2.5:1.4;
@@ -685,7 +702,7 @@
           var seff = getEffectiveAmplitude(instr,si);
           if(seff===0) continue;
           var sn=si+1;
-          ssum += seff*spatialFactor(sn,sfrac)*Math.cos(sn*t*4.5)/norm;
+          ssum += seff*spatialFactor(sn,sfrac)*Math.cos(sn*t*WAVE_ANIM_RATE)/norm;
         }
         var sy = midY - ssum*sLocalHalf*CONTAIN;
         if(ss===0) iCtx.moveTo(sx,sy); else iCtx.lineTo(sx,sy);
@@ -696,46 +713,6 @@
       iCtx.fillStyle = instr.color; iCtx.fill();
       iCtx.strokeStyle='#fff'; iCtx.lineWidth=2; iCtx.stroke();
     }
-  }
-
-  function drawWave(){
-    var dims = resizeCanvas(waveCanvas, wCtx);
-    var W=dims.w, H=dims.h, midY=H/2;
-    wCtx.clearRect(0,0,W,H);
-    wCtx.strokeStyle='rgba(255,255,255,0.08)'; wCtx.lineWidth=1;
-    wCtx.beginPath(); wCtx.moveTo(0,midY); wCtx.lineTo(W,midY); wCtx.stroke();
-
-    var instr = currentInstrument();
-    var norm = maxPossibleAmp(instr);
-    var scaleY = (midY-10);
-    var t0 = state.isPlaying ? state.phase : 0;
-
-    for(var i=0;i<NUM_HARMONICS;i++){
-      var eff = getEffectiveAmplitude(instr,i);
-      if(eff===0) continue;
-      wCtx.beginPath();
-      for(var x=0;x<=W;x+=2){
-        var t = x/W + t0;
-        var y = midY - (eff/norm)*Math.sin(2*Math.PI*(i+1)*t)*scaleY;
-        if(x===0) wCtx.moveTo(x,y); else wCtx.lineTo(x,y);
-      }
-      wCtx.strokeStyle = HARMONIC_COLORS[i]; wCtx.lineWidth=1; wCtx.globalAlpha=0.5; wCtx.stroke();
-    }
-    wCtx.globalAlpha=1;
-
-    wCtx.beginPath();
-    for(var x2=0;x2<=W;x2++){
-      var t2 = x2/W + t0;
-      var sum=0;
-      for(var i2=0;i2<NUM_HARMONICS;i2++){
-        var eff2=getEffectiveAmplitude(instr,i2);
-        if(eff2===0) continue;
-        sum += (eff2/norm)*Math.sin(2*Math.PI*(i2+1)*t2);
-      }
-      var y2 = midY - sum*scaleY;
-      if(x2===0) wCtx.moveTo(x2,y2); else wCtx.lineTo(x2,y2);
-    }
-    wCtx.strokeStyle = instr.color; wCtx.lineWidth=2.5; wCtx.lineJoin='round'; wCtx.stroke();
   }
 
   var specLayout = null;
@@ -855,6 +832,7 @@
     if(!isFinite(amp)) amp=0;
     state.amplitudes[instr.key][idx] = amp;
     updateLiveAudio();
+    updateReadouts();
   }
   var isDraggingAmp=false;
   spectrumCanvas.addEventListener('pointerdown', function(e){
@@ -962,6 +940,14 @@
     staffSvg.appendChild(clefText);
     if(!noteInfo) return;
 
+    var off = diatonicIndex(noteInfo.letter, noteInfo.octave) - diatonicIndex('E',4);
+    var ny = STAFF_BOTTOM_Y - off*(STAFF_SPACING/2);
+    if(ny < 14 || ny > STAFF_VIEW_H-14){
+      var oob = el('text',{x:STAFF_LEFT+95,y:ny<14?24:STAFF_VIEW_H-10,'text-anchor':'middle','font-size':13,fill:'var(--page-accent)','font-family':'JetBrains Mono, monospace'});
+      oob.textContent = ny<14 ? '\u2191 above the staff' : '\u2193 below the staff';
+      staffSvg.appendChild(oob);
+      return;
+    }
     drawStaffNotehead(STAFF_BOTTOM_Y, STAFF_SPACING, noteInfo, STAFF_LEFT+95, 'var(--page-accent)', true);
   }
 
@@ -1005,8 +991,19 @@
 
   function updateReadouts(){
     var instr = currentInstrument();
-    var soundingFreq = fingeredFundamental(instr);
+    var f1 = fingeredFundamental(instr);
+    var pp = perceivedPitch(instr, f1);
+    var soundingFreq = pp.freq;
     var info = freqToNoteInfo(soundingFreq);
+
+    if(!pp.any){
+      pitchNoteEl.textContent = 'No harmonics are active, so nothing is sounding.';
+    } else if(pp.lowest > 1){
+      pitchNoteEl.textContent = 'The lowest harmonic present is n='+pp.lowest+', so the lowest frequency in the sound is '+pp.lowest+' times the fundamental, and that is the note shown.'
+        + (pp.evenlySpaced ? ' Your brain may still hear the original, lower pitch, because the harmonics that remain still fit the pattern of that lower note. This is called the missing-fundamental effect.' : '');
+    } else {
+      pitchNoteEl.textContent = '';
+    }
 
     noteNameEl.textContent = info.name+info.octave;
     freqReadoutEl.textContent = soundingFreq.toFixed(1)+' Hz';
@@ -1167,13 +1164,11 @@
     requestAnimationFrame(frame);
     if(lastFrameTime!==null){
       var dt=(now-lastFrameTime)/1000;
-      if(state.isPlaying){ state.phase += dt*0.5; }
       state.visualTime = (state.visualTime||0)+dt;
     }
     lastFrameTime=now;
     try{
       drawInstrumentDiagram();
-      drawWave();
       drawSpectrum();
     }catch(err){ console.error('render error', err); }
   }
