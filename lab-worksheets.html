@@ -12,14 +12,17 @@
     --bg:#060b16; --bg-panel:#0b1729; --bg-panel2:#0e1c33; --line:#2a3c60;
     --fg:#f1f4fb; --mid:#a8b6d6; --dim:#93a1c4;
     --accent:#5fc2ff;
-    --sci:#5fc2ff; --hum:#b98aff; --bod:#ff8c66; --art:#ff6fa8; --wr:#8f5fe8;
-    --page-accent:var(--hum);
+    --sci:#5fc2ff; --hum:#b98aff; --bod:#ff8c66; --art:#ff6fa8;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
     font-family:'Inter',system-ui,sans-serif;font-size:20px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important;animation-iteration-count:1 !important;
+      transition-duration:0.001ms !important;scroll-behavior:auto !important;}
+  }
   a:focus-visible, button:focus-visible{
-    outline:3px solid var(--accent);outline-offset:2px;border-radius:6px;
+    outline:3px solid var(--accent);outline-offset:3px;border-radius:8px;
   }
   body{
     background:
@@ -35,10 +38,8 @@
     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
     padding:24px 0;border-bottom:1px solid var(--line);margin-bottom:44px;
   }
-  .brand{
-    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;
-    color:var(--fg);text-decoration:none;letter-spacing:0.3px;
-  }
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;
+    color:var(--fg);text-decoration:none;letter-spacing:0.3px;}
   .brand:hover{color:var(--accent);}
   .nav-btns{display:flex;gap:10px;flex-wrap:wrap;}
   .back-btn{
@@ -53,32 +54,55 @@
   .back-btn .arrow-back{transition:transform .18s;}
   .back-btn:hover .arrow-back{transform:translateX(-4px);}
 
-  .page-intro{text-align:center;margin-bottom:56px;}
+  .page-intro{text-align:center;margin-bottom:48px;}
   .page-intro h1{font-family:'Space Grotesk',sans-serif;font-weight:700;
-    font-size:clamp(44px, 7vw, 76px);letter-spacing:0.5px;margin:0 0 18px;color:var(--fg);
-    line-height:1.08;}
-  .page-intro .tagline{font-size:24px;color:var(--mid);max-width:720px;margin:0 auto;line-height:1.6;}
+    font-size:clamp(40px, 6.5vw, 68px);letter-spacing:0.5px;margin:0 0 18px;color:var(--fg);line-height:1.08;}
+  .page-intro .tagline{font-size:22px;color:var(--mid);max-width:760px;margin:0 auto;line-height:1.6;}
 
-  .empty-state{
-    max-width:640px;margin:0 auto;text-align:center;
-    background:var(--bg-panel);border:1px dashed var(--line);border-radius:16px;
-    padding:56px 40px;
-  }
-  .empty-state .icon{
-    width:48px;height:48px;margin:0 auto 22px;color:var(--page-accent);opacity:0.85;
-  }
-  .empty-state .icon svg{width:100%;height:100%;}
-  .empty-state h2{
-    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:24px;
-    color:var(--fg);margin:0 0 12px;
-  }
-  .empty-state p{
-    font-size:17px;color:var(--dim);line-height:1.6;margin:0;
-  }
+  .lab-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  @media(max-width:1000px){.lab-grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:660px){.lab-grid{grid-template-columns:1fr;}}
 
-  footer{margin-top:56px;text-align:center;
-    font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--dim);
-    letter-spacing:0.5px;}
+  .lab-card{
+    position:relative;display:flex;flex-direction:column;
+    background:var(--bg-panel);border:1px solid var(--line);border-radius:18px;
+    padding:28px 26px 26px;overflow:hidden;
+  }
+  .lab-card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0.7;
+    background:radial-gradient(circle at 30% 0%, color-mix(in srgb, var(--card-accent) 20%, transparent) 0%, transparent 60%);
+  }
+  .lab-card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-accent);}
+  .lab-card > *{position:relative;z-index:1;}
+  .lab-num{font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.8px;
+    text-transform:uppercase;color:var(--card-accent);margin:0 0 8px;}
+  .lab-card h2{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:26px;
+    margin:0 0 12px;color:var(--fg);line-height:1.25;}
+  .lab-card p{font-size:18px;color:var(--mid);line-height:1.6;margin:0 0 16px;}
+  .lab-uses{font-family:'JetBrains Mono',monospace;font-size:14.5px;color:var(--dim);line-height:1.7;margin:0 0 22px;}
+  .lab-uses a{color:var(--fg);text-decoration:none;border-bottom:1.5px dotted var(--card-accent);}
+  .lab-uses a:hover{color:var(--card-accent);}
+  .lab-actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;}
+  .dl-btn{
+    font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.4px;
+    background:var(--bg-panel2);border:1.5px solid var(--card-accent);color:var(--fg);
+    padding:12px 22px;border-radius:24px;text-decoration:none;
+    display:inline-flex;align-items:center;gap:9px;transition:background .15s,transform .15s;
+  }
+  .dl-btn:hover{background:var(--bg);transform:translateY(-2px);}
+
+  .lab-card.soon{opacity:0.5;pointer-events:none;}
+  .soon-tag{font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.6px;color:var(--mid);
+    display:inline-flex;align-items:center;gap:8px;}
+  .soon-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--card-accent);opacity:0.8;}
+
+  .how-to{max-width:840px;margin:56px auto 0;}
+  .how-to h2{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:26px;margin:0 0 14px;
+    padding-left:16px;border-left:4px solid var(--accent);}
+  .how-to p{font-size:19px;color:var(--mid);line-height:1.7;margin:0 0 14px;}
+
+  footer{margin-top:56px;text-align:center;font-family:'JetBrains Mono',monospace;
+    font-size:17px;color:var(--dim);letter-spacing:0.5px;}
 </style>
 </head>
 <body>
@@ -87,7 +111,6 @@
   <header class="top-bar">
     <a class="brand" href="index.html">Harmoniverse</a>
     <div class="nav-btns">
-      <a class="back-btn" href="universe.html"><span class="arrow-back" aria-hidden="true">&larr;</span>Back to Harmonics in the Universe</a>
       <a class="back-btn" href="index.html"><span class="arrow-back" aria-hidden="true">&larr;</span>Back to Home</a>
     </div>
   </header>
@@ -95,21 +118,49 @@
   <main>
     <div class="page-intro">
       <h1>Lab Worksheets</h1>
-      <p class="tagline">Worksheets to go with each lab activity, coming soon.</p>
+      <p class="tagline">Printable worksheets that go with the Harmoniverse modules. Open a module in one tab, download its worksheet, and work through the questions.</p>
     </div>
 
-    <div class="empty-state">
-      <span class="icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <path d="M14 2v6h6"/>
-          <line x1="9" y1="13" x2="15" y2="13"/>
-          <line x1="9" y1="17" x2="15" y2="17"/>
-        </svg>
-      </span>
-      <h2>Worksheets are on the way</h2>
-      <p>This page will hold downloadable worksheets for each lab activity. Check back soon.</p>
+    <div class="lab-grid">
+
+      <article class="lab-card" style="--card-accent:var(--art);">
+        <p class="lab-num">Lab 1 &middot; Music</p>
+        <h2>Vibrating Guitar Strings</h2>
+        <p>Explore which harmonics a string can have, what sets its note, and which harmonics a real guitar actually makes.</p>
+        <p class="lab-uses">Uses:
+          <a href="standing-wave-harmonics.html">Standing Wave Harmonics</a>,
+          <a href="sound-spectrum-analyzer.html">Sound Spectrum Analyzer</a></p>
+        <div class="lab-actions">
+          <a class="dl-btn" href="worksheets/Lab1_Vibrating_Guitar_Strings.pdf" download>Download PDF <span aria-hidden="true">&darr;</span></a>
+        </div>
+      </article>
+
+      <article class="lab-card" style="--card-accent:var(--sci);">
+        <p class="lab-num">Lab 2 &middot; Astronomy</p>
+        <h2>Vibrating Stars</h2>
+        <p>Measure a star&rsquo;s harmonics from its light, then use them to find the star&rsquo;s density, radius and mass.</p>
+        <p class="lab-uses">Uses:
+          <a href="asteroseismology.html">Asteroseismology Lab</a></p>
+        <div class="lab-actions">
+          <a class="dl-btn" href="worksheets/Lab2_Vibrating_Stars.pdf" download>Download PDF <span aria-hidden="true">&darr;</span></a>
+        </div>
+      </article>
+
+      <article class="lab-card soon" style="--card-accent:var(--hum);" aria-disabled="true">
+        <p class="lab-num">Lab 3 &middot; Music</p>
+        <h2>Your Instrument&rsquo;s Spectrum</h2>
+        <p>Record your own instrument and read its harmonics in the Sound Spectrum Analyzer.</p>
+        <div class="lab-actions">
+          <span class="soon-tag">Coming soon</span>
+        </div>
+      </article>
+
     </div>
+
+    <section class="how-to">
+      <h2>For instructors</h2>
+      <p>Each worksheet is written for an introductory, non-majors physics or astronomy course and has optional extension questions, so you can choose what fits your class time. Instructor versions with notes and expected answers are available on request.</p>
+    </section>
   </main>
 
   <footer>Harmoniverse &mdash; an interdisciplinary project at The Ohio State University</footer>

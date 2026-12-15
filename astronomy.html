@@ -45,6 +45,7 @@
     color:var(--fg);text-decoration:none;letter-spacing:0.3px;
   }
   .brand:hover{color:var(--accent);}
+  .nav-btns{display:flex;gap:10px;flex-wrap:wrap;}
   .back-btn{
     font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.4px;
     background:var(--bg-panel);border:1.5px solid var(--line);color:var(--mid);
@@ -119,7 +120,10 @@
 
   <header class="top-bar">
     <a class="brand" href="index.html">Harmoniverse</a>
-    <a class="back-btn" href="index.html"><span class="arrow-back" aria-hidden="true">&larr;</span>Back to Home</a>
+    <div class="nav-btns">
+      <a class="back-btn" href="lab-worksheets.html">Lab Worksheets</a>
+      <a class="back-btn" href="index.html"><span class="arrow-back" aria-hidden="true">&larr;</span>Back to Home</a>
+    </div>
   </header>
 
   <main>
