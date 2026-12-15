@@ -281,6 +281,8 @@
 
   var NUM_HARMONICS = 8;
   var DEFAULT_TEMP = 20;
+  var DEFAULT_TENSION = 74.7;
+  var DEFAULT_DENSITY = 0.00115;
   var WATER_SPEED = 1480;
   // Animation rate of the standing waves (radians per second per harmonic number).
   // Lower = slower. The original value was 4.5.
@@ -1156,6 +1158,22 @@
     var instr = currentInstrument();
     state.position[instr.key]=0;
     applyDefaultProfile(instr);
+
+    // also restore the medium, air temperature and string properties to their defaults
+    state.medium = 'air';
+    document.querySelectorAll('input[name="medium"]').forEach(function(r){ r.checked = (r.value==='air'); });
+    tempRowWrap.style.display = '';
+    state.temperature = DEFAULT_TEMP;
+    tempSlider.value = DEFAULT_TEMP;
+    tempVal.textContent = DEFAULT_TEMP+'\u00b0C ('+Math.round(DEFAULT_TEMP+273.15)+' K)';
+    updateTempPresetHighlight();
+    state.stringTension = DEFAULT_TENSION;
+    tensionSlider.value = DEFAULT_TENSION;
+    tensionVal.textContent = DEFAULT_TENSION.toFixed(1)+' N';
+    state.stringDensity = DEFAULT_DENSITY;
+    densitySlider.value = DEFAULT_DENSITY;
+    densityVal.textContent = (DEFAULT_DENSITY*1000).toFixed(2)+' g/m';
+
     onPhysicsChanged();
   });
 
